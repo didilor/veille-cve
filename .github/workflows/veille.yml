@@ -1,0 +1,23 @@
+name: Veille CVE quotidienne
+
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Installation Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Installation des bibliothèques
+        run: pip install deep-translator
+      - name: Lancement de la veille
+        env:
+          TOKEN: ${{ secrets.TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python veille_cve.py
