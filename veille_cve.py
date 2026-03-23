@@ -28,8 +28,6 @@ def rss(url):
 
 DATE = datetime.now(timezone.utc).strftime("%d/%m/%Y")
 
-# --- PRIORITE 1 - COLLECTIVITES ---
-
 def veille_certfr():
     try:
         items = rss("https://www.cert.ssi.gouv.fr/avis/feed/")
@@ -81,8 +79,6 @@ def veille_cybermalveillance():
         envoyer_telegram(f"<b>Cybermalveillance du {DATE}</b>\n\nSource temporairement indisponible.")
         print(f"Erreur Cybermalveillance : {e}")
 
-# --- PRIORITE 2 - VULNERABILITES TECHNIQUES ---
-
 def veille_cve():
     try:
         hier = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00")
@@ -97,8 +93,11 @@ def veille_cve():
         msg = f"<b>CVE Critiques du {DATE}</b>\n{len(cves)} faille(s) detectee(s) :\n\n"
         for item in cves[:5]:
             cve = item["cve"]
-            desc_fr = traduire(cve["descriptions"][0]["value"][:300])
-            msg += f"[CRITIQUE] <b>{cve['id']}</b>\n{desc_fr}\n\n"
+            cve_id = cve["id"]
+            descriptions = cve.get("descriptions", [])
+            description = descriptions[0]["value"][:300] if descriptions else "Description non disponible"
+            desc_fr = traduire(description)
+            msg += f"[CRITIQUE] <b>{cve_id}</b>\n{desc_fr}\n\n"
         msg += "Source : nvd.nist.gov"
         envoyer_telegram(msg)
     except Exception as e:
@@ -121,7 +120,6 @@ def veille_malwares():
     except Exception as e:
         envoyer_telegram(f"<b>Menaces du {DATE}</b>\n\nSource temporairement indisponible.")
         print(f"Erreur Menaces : {e}")
-# --- PRIORITE 3 - FUITES & EXPOSITION ---
 
 def veille_fuites():
     try:
@@ -140,8 +138,6 @@ def veille_fuites():
         envoyer_telegram(f"<b>Fuites du {DATE}</b>\n\nSource temporairement indisponible.")
         print(f"Erreur Fuites : {e}")
 
-# --- PRIORITE 4 - REGLEMENTAIRE ---
-
 def veille_cnil():
     try:
         items = rss("https://www.cnil.fr/fr/rss.xml")
@@ -158,8 +154,6 @@ def veille_cnil():
     except Exception as e:
         envoyer_telegram(f"<b>CNIL du {DATE}</b>\n\nSource temporairement indisponible.")
         print(f"Erreur CNIL : {e}")
-
-# --- LANCEMENT ---
 
 print("Demarrage de la veille complete...")
 veille_certfr()
