@@ -3,8 +3,9 @@ import json
 from datetime import datetime, timezone, timedelta
 from deep_translator import GoogleTranslator
 
-TOKEN = "8593801869:AAFkEnWCEwbch5zXr4zohUbW6bCX1TIwk6w"
-CHAT_ID = "8398087365"
+import os
+TOKEN = os.environ.get("TOKEN")
+CHAT_ID = os.environ.get("CHAT_ID")
 
 def traduire(texte):
     try:
