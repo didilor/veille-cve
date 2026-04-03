@@ -1,6 +1,7 @@
 import urllib.request
 import json
 import os
+import re
 from datetime import datetime, timezone, timedelta
 from deep_translator import GoogleTranslator
 import xml.etree.ElementTree as ET
@@ -155,6 +156,39 @@ def veille_cnil():
         envoyer_telegram(f"<b>CNIL du {DATE}</b>\n\nSource temporairement indisponible.")
         print(f"Erreur CNIL : {e}")
 
+def veille_bonjourlafuite():
+    try:
+        req = urllib.request.Request(
+            "https://bonjourlafuite.eu.org/",
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+        html = urllib.request.urlopen(req, timeout=10).read().decode("utf-8")
+        titres = re.findall(r'<h2[^>]*>(.*?)</h2>', html)
+        msg = f"<b>Fuites FR du {DATE}</b> (bonjourlafuite.eu.org)\n\n"
+        count = 0
+        for titre in titres[:5]:
+            titre_propre = re.sub(r'<[^>]+>', '', titre).strip()
+            if titre_propre:
+                msg += f"[FUITE FR] {titre_propre}\n"
+                count += 1
+        if count == 0:
+            msg += "Aucune nouvelle fuite detectee."
+        msg += "\nSource : bonjourlafuite.eu.org"
+        envoyer_telegram(msg)
+    except Exception as e:
+        envoyer_telegram(f"<b>Fuites FR du {DATE}</b>\n\nSource temporairement indisponible.")
+        print(f"Erreur BonjourLaFuite : {e}")
+
+def veille_frenchbreaches():
+    try:
+        msg = f"<b>FrenchBreaches du {DATE}</b>\n\n"
+        msg += "Consulter les dernieres vulnerabilites et compromissions francaises :\n"
+        msg += "https://frenchbreaches.com/\n\n"
+        msg += "Source : frenchbreaches.com"
+        envoyer_telegram(msg)
+    except Exception as e:
+        print(f"Erreur FrenchBreaches : {e}")
+
 print("Demarrage de la veille complete...")
 veille_certfr()
 print("CERT-FR envoye")
@@ -170,4 +204,8 @@ veille_fuites()
 print("Fuites envoyees")
 veille_cnil()
 print("CNIL envoyee")
+veille_bonjourlafuite()
+print("BonjourLaFuite envoye")
+veille_frenchbreaches()
+print("FrenchBreaches envoye")
 print("Veille complete terminee !")
