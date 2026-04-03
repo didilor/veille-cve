@@ -8,6 +8,9 @@ import xml.etree.ElementTree as ET
 
 TOKEN = os.environ.get("TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
+TEAMS_URL = os.environ.get("TEAMS_URL")
+
+python veille_cve.py
 
 def traduire(texte):
     try:
@@ -20,6 +23,19 @@ def envoyer_telegram(message):
     data = json.dumps({"chat_id": CHAT_ID, "text": message, "parse_mode": "HTML"}).encode()
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
     urllib.request.urlopen(req)
+
+def envoyer_teams(message):
+    try:
+        texte = message.replace("<b>", "**").replace("</b>", "**").replace("\n", "\n\n")
+        data = json.dumps({"text": texte}).encode()
+        req = urllib.request.Request(
+            TEAMS_URL,
+            data=data,
+            headers={"Content-Type": "application/json"}
+        )
+        urllib.request.urlopen(req)
+    except Exception as e:
+        print(f"Erreur Teams : {e}")
 
 def rss(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -42,8 +58,10 @@ def veille_certfr():
                 msg += f"[ALERTE] {titre}\n{lien}\n\n"
         msg += "Source : cert.ssi.gouv.fr"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         envoyer_telegram(f"<b>CERT-FR du {DATE}</b>\n\nSource temporairement indisponible.")
+        envoyer_teams(f"CERT-FR du {DATE} - Source temporairement indisponible.")
         print(f"Erreur CERT-FR : {e}")
 
 def veille_anssi():
@@ -59,8 +77,10 @@ def veille_anssi():
                 msg += f"[INFO] {titre}\n{lien}\n\n"
         msg += "Source : ssi.gouv.fr"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         envoyer_telegram(f"<b>ANSSI du {DATE}</b>\n\nSource temporairement indisponible.")
+        envoyer_teams(f"ANSSI du {DATE} - Source temporairement indisponible.")
         print(f"Erreur ANSSI : {e}")
 
 def veille_cybermalveillance():
@@ -76,8 +96,10 @@ def veille_cybermalveillance():
                 msg += f"[ALERTE] {titre}\n{lien}\n\n"
         msg += "Source : cybermalveillance.gouv.fr"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         envoyer_telegram(f"<b>Cybermalveillance du {DATE}</b>\n\nSource temporairement indisponible.")
+        envoyer_teams(f"Cybermalveillance du {DATE} - Source temporairement indisponible.")
         print(f"Erreur Cybermalveillance : {e}")
 
 def veille_cve():
@@ -90,6 +112,7 @@ def veille_cve():
         cves = json.loads(urllib.request.urlopen(req, timeout=30).read()).get("vulnerabilities", [])
         if not cves:
             envoyer_telegram(f"<b>CVE Critiques du {DATE}</b>\n\nAucune faille critique aujourd'hui.")
+            envoyer_teams(f"CVE Critiques du {DATE} - Aucune faille critique aujourd'hui.")
             return
         msg = f"<b>CVE Critiques du {DATE}</b>\n{len(cves)} faille(s) detectee(s) :\n\n"
         for item in cves[:5]:
@@ -101,8 +124,10 @@ def veille_cve():
             msg += f"[CRITIQUE] <b>{cve_id}</b>\n{desc_fr}\n\n"
         msg += "Source : nvd.nist.gov"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         envoyer_telegram(f"<b>CVE du {DATE}</b>\n\nSource temporairement indisponible.")
+        envoyer_teams(f"CVE du {DATE} - Source temporairement indisponible.")
         print(f"Erreur CVE : {e}")
 
 def veille_malwares():
@@ -118,8 +143,10 @@ def veille_malwares():
                 msg += f"[MENACE] {titre}\n{lien}\n\n"
         msg += "Source : thehackernews.com"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         envoyer_telegram(f"<b>Menaces du {DATE}</b>\n\nSource temporairement indisponible.")
+        envoyer_teams(f"Menaces du {DATE} - Source temporairement indisponible.")
         print(f"Erreur Menaces : {e}")
 
 def veille_fuites():
@@ -135,8 +162,10 @@ def veille_fuites():
             msg += f"[FUITE] <b>{nom}</b>\nComptes compromis : {nb}\nDate : {b.get('BreachDate', 'N/A')}\n\n"
         msg += "Source : haveibeenpwned.com"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         envoyer_telegram(f"<b>Fuites du {DATE}</b>\n\nSource temporairement indisponible.")
+        envoyer_teams(f"Fuites du {DATE} - Source temporairement indisponible.")
         print(f"Erreur Fuites : {e}")
 
 def veille_cnil():
@@ -152,8 +181,10 @@ def veille_cnil():
                 msg += f"[CNIL] {titre}\n{lien}\n\n"
         msg += "Source : cnil.fr"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         envoyer_telegram(f"<b>CNIL du {DATE}</b>\n\nSource temporairement indisponible.")
+        envoyer_teams(f"CNIL du {DATE} - Source temporairement indisponible.")
         print(f"Erreur CNIL : {e}")
 
 def veille_bonjourlafuite():
@@ -175,8 +206,10 @@ def veille_bonjourlafuite():
             msg += "Aucune nouvelle fuite detectee."
         msg += "\nSource : bonjourlafuite.eu.org"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         envoyer_telegram(f"<b>Fuites FR du {DATE}</b>\n\nSource temporairement indisponible.")
+        envoyer_teams(f"Fuites FR du {DATE} - Source temporairement indisponible.")
         print(f"Erreur BonjourLaFuite : {e}")
 
 def veille_frenchbreaches():
@@ -186,6 +219,7 @@ def veille_frenchbreaches():
         msg += "https://frenchbreaches.com/\n\n"
         msg += "Source : frenchbreaches.com"
         envoyer_telegram(msg)
+        envoyer_teams(msg)
     except Exception as e:
         print(f"Erreur FrenchBreaches : {e}")
 
