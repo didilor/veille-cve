@@ -15,9 +15,13 @@ def traduire(texte):
     except:
         return texte
 
-def envoyer_telegram(message):
+def envoyer_telegram_final(message):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-    data = json.dumps({"chat_id": CHAT_ID, "text": message, "parse_mode": "HTML"}).encode()
+    data = json.dumps({
+        "chat_id": CHAT_ID,
+        "text": message,
+        "parse_mode": "HTML"
+    }).encode()
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
     urllib.request.urlopen(req)
 
@@ -29,183 +33,184 @@ def rss(url):
 
 DATE = datetime.now(timezone.utc).strftime("%d/%m/%Y")
 
+# ========================
+# SCORE GLOBAL
+# ========================
+def calcul_risque(scores):
+    if not scores:
+        return "🟢 FAIBLE"
+    avg = sum(scores) / len(scores)
+    if avg >= 9:
+        return "🔴 CRITIQUE"
+    elif avg >= 7:
+        return "🟠 ÉLEVÉ"
+    else:
+        return "🟢 MODÉRÉ"
+
+# ========================
+# VEILLE
+# ========================
 def veille_certfr():
     try:
         items = rss("https://www.cert.ssi.gouv.fr/avis/feed/")
-        msg = f"<b>CERT-FR du {DATE}</b>\n\n"
-        if not items:
-            msg += "Aucune alerte aujourd'hui."
-        else:
-            for item in items:
-                titre = item.find("title").text or "Sans titre"
-                lien = item.find("link").text or ""
-                msg += f"[ALERTE] {titre}\n{lien}\n\n"
-        msg += "Source : cert.ssi.gouv.fr"
-        envoyer_telegram(msg)
-    except Exception as e:
-        envoyer_telegram(f"<b>CERT-FR du {DATE}</b>\n\nSource temporairement indisponible.")
-        print(f"Erreur CERT-FR : {e}")
+        msg = f"<b>CERT-FR</b>\n\n"
+        for item in items:
+            msg += f"🚨 {item.find('title').text}\n{item.find('link').text}\n\n"
+        return msg
+    except:
+        return "CERT-FR indisponible"
 
 def veille_anssi():
     try:
         items = rss("https://www.cert.ssi.gouv.fr/actualite/feed/")
-        msg = f"<b>ANSSI du {DATE}</b>\n\n"
-        if not items:
-            msg += "Aucune publication aujourd'hui."
-        else:
-            for item in items:
-                titre = item.find("title").text or "Sans titre"
-                lien = item.find("link").text or ""
-                msg += f"[INFO] {titre}\n{lien}\n\n"
-        msg += "Source : ssi.gouv.fr"
-        envoyer_telegram(msg)
-    except Exception as e:
-        envoyer_telegram(f"<b>ANSSI du {DATE}</b>\n\nSource temporairement indisponible.")
-        print(f"Erreur ANSSI : {e}")
+        msg = "<b>ANSSI</b>\n\n"
+        for item in items:
+            msg += f"📰 {item.find('title').text}\n{item.find('link').text}\n\n"
+        return msg
+    except:
+        return "ANSSI indisponible"
 
 def veille_cybermalveillance():
     try:
         items = rss("https://www.cybermalveillance.gouv.fr/feed/atom-flux-complet")
-        msg = f"<b>Cybermalveillance.gouv.fr du {DATE}</b>\n\n"
-        if not items:
-            msg += "Aucune alerte pour les collectivites aujourd'hui."
-        else:
-            for item in items:
-                titre = item.find("title").text or "Sans titre"
-                lien = item.find("link").text or ""
-                msg += f"[ALERTE] {titre}\n{lien}\n\n"
-        msg += "Source : cybermalveillance.gouv.fr"
-        envoyer_telegram(msg)
-    except Exception as e:
-        envoyer_telegram(f"<b>Cybermalveillance du {DATE}</b>\n\nSource temporairement indisponible.")
-        print(f"Erreur Cybermalveillance : {e}")
+        msg = "<b>Cybermalveillance</b>\n\n"
+        for item in items:
+            msg += f"⚠️ {item.find('title').text}\n{item.find('link').text}\n\n"
+        return msg
+    except:
+        return "Cybermalveillance indisponible"
 
 def veille_cve():
+    scores = []
     try:
         hier = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00")
         aujourdhui = datetime.now(timezone.utc).strftime("%Y-%m-%dT23:59:59")
-        url = (f"https://services.nvd.nist.gov/rest/json/cves/2.0?"
-               f"cvssV3Severity=CRITICAL&pubStartDate={hier}&pubEndDate={aujourdhui}")
+
+        url = f"https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate={hier}&pubEndDate={aujourdhui}"
+
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        cves = json.loads(urllib.request.urlopen(req, timeout=30).read()).get("vulnerabilities", [])
-        if not cves:
-            envoyer_telegram(f"<b>CVE Critiques du {DATE}</b>\n\nAucune faille critique aujourd'hui.")
-            return
-        msg = f"<b>CVE Critiques du {DATE}</b>\n{len(cves)} faille(s) detectee(s) :\n\n"
-        for item in cves[:5]:
+        data = json.loads(urllib.request.urlopen(req).read())
+
+        msg = "<b>CVE CRITIQUES</b>\n\n"
+
+        count = 0
+        for item in data.get("vulnerabilities", []):
             cve = item["cve"]
-            cve_id = cve["id"]
-            descriptions = cve.get("descriptions", [])
-            description = descriptions[0]["value"][:300] if descriptions else "Description non disponible"
-            desc_fr = traduire(description)
-            msg += f"[CRITIQUE] <b>{cve_id}</b>\n{desc_fr}\n\n"
-        msg += "Source : nvd.nist.gov"
-        envoyer_telegram(msg)
-    except Exception as e:
-        envoyer_telegram(f"<b>CVE du {DATE}</b>\n\nSource temporairement indisponible.")
-        print(f"Erreur CVE : {e}")
+
+            try:
+                score = cve["metrics"]["cvssMetricV31"][0]["cvssData"]["baseScore"]
+            except:
+                continue
+
+            if score < 8:
+                continue
+
+            scores.append(score)
+
+            if score >= 9:
+                emoji = "🔴"
+            elif score >= 8:
+                emoji = "🟠"
+            else:
+                emoji = "🟢"
+
+            desc = cve.get("descriptions", [{}])[0].get("value", "")
+
+            msg += f"{emoji} <b>{cve['id']}</b> (CVSS {score})\n"
+            msg += f"{traduire(desc)[:200]}\n"
+            msg += f"https://nvd.nist.gov/vuln/detail/{cve['id']}\n\n"
+
+            count += 1
+            if count >= 5:
+                break
+
+        return msg, scores
+
+    except:
+        return "CVE indisponible", scores
 
 def veille_malwares():
     try:
         items = rss("https://feeds.feedburner.com/TheHackersNews")
-        msg = f"<b>Menaces Cyber du {DATE}</b>\n\n"
-        if not items:
-            msg += "Aucune menace detectee."
-        else:
-            for item in items:
-                titre = traduire(item.find("title").text or "Inconnu")
-                lien = item.find("link").text or ""
-                msg += f"[MENACE] {titre}\n{lien}\n\n"
-        msg += "Source : thehackernews.com"
-        envoyer_telegram(msg)
-    except Exception as e:
-        envoyer_telegram(f"<b>Menaces du {DATE}</b>\n\nSource temporairement indisponible.")
-        print(f"Erreur Menaces : {e}")
+        msg = "<b>MENACES</b>\n\n"
+        for item in items:
+            msg += f"🦠 {traduire(item.find('title').text)}\n{item.find('link').text}\n\n"
+        return msg
+    except:
+        return "Menaces indisponibles"
 
 def veille_fuites():
     try:
         url = "https://haveibeenpwned.com/api/v3/breaches"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        breaches = json.loads(urllib.request.urlopen(req, timeout=10).read())
-        recents = sorted(breaches, key=lambda x: x.get("AddedDate", ""), reverse=True)[:3]
-        msg = f"<b>Fuites de donnees du {DATE}</b>\n\n"
-        for b in recents:
-            nom = b.get("Name", "Inconnu")
-            nb = f"{b.get('PwnCount', 0):,}".replace(",", " ")
-            msg += f"[FUITE] <b>{nom}</b>\nComptes compromis : {nb}\nDate : {b.get('BreachDate', 'N/A')}\n\n"
-        msg += "Source : haveibeenpwned.com"
-        envoyer_telegram(msg)
-    except Exception as e:
-        envoyer_telegram(f"<b>Fuites du {DATE}</b>\n\nSource temporairement indisponible.")
-        print(f"Erreur Fuites : {e}")
+        breaches = json.loads(urllib.request.urlopen(req).read())
+
+        msg = "<b>FUITES</b>\n\n"
+        for b in breaches[:3]:
+            msg += f"💣 {b['Name']} ({b['BreachDate']})\n"
+        return msg
+    except:
+        return "Fuites indisponibles"
 
 def veille_cnil():
     try:
         items = rss("https://www.cnil.fr/fr/rss.xml")
-        msg = f"<b>CNIL du {DATE}</b>\n\n"
-        if not items:
-            msg += "Aucune publication aujourd'hui."
-        else:
-            for item in items:
-                titre = item.find("title").text or "Sans titre"
-                lien = item.find("link").text or ""
-                msg += f"[CNIL] {titre}\n{lien}\n\n"
-        msg += "Source : cnil.fr"
-        envoyer_telegram(msg)
-    except Exception as e:
-        envoyer_telegram(f"<b>CNIL du {DATE}</b>\n\nSource temporairement indisponible.")
-        print(f"Erreur CNIL : {e}")
+        msg = "<b>CNIL</b>\n\n"
+        for item in items:
+            msg += f"🔒 {item.find('title').text}\n{item.find('link').text}\n\n"
+        return msg
+    except:
+        return "CNIL indisponible"
 
 def veille_bonjourlafuite():
     try:
-        req = urllib.request.Request(
-            "https://bonjourlafuite.eu.org/",
-            headers={"User-Agent": "Mozilla/5.0"}
-        )
-        html = urllib.request.urlopen(req, timeout=10).read().decode("utf-8")
+        html = urllib.request.urlopen("https://bonjourlafuite.eu.org/").read().decode()
         titres = re.findall(r'<h2[^>]*>(.*?)</h2>', html)
-        msg = f"<b>Fuites FR du {DATE}</b> (bonjourlafuite.eu.org)\n\n"
-        count = 0
-        for titre in titres[:5]:
-            titre_propre = re.sub(r'<[^>]+>', '', titre).strip()
-            if titre_propre:
-                msg += f"[FUITE FR] {titre_propre}\n"
-                count += 1
-        if count == 0:
-            msg += "Aucune nouvelle fuite detectee."
-        msg += "\nSource : bonjourlafuite.eu.org"
-        envoyer_telegram(msg)
-    except Exception as e:
-        envoyer_telegram(f"<b>Fuites FR du {DATE}</b>\n\nSource temporairement indisponible.")
-        print(f"Erreur BonjourLaFuite : {e}")
+
+        msg = "<b>FUITES FR</b>\n\n"
+        for t in titres[:5]:
+            msg += f"🇫🇷 {re.sub('<.*?>','',t)}\n"
+        return msg
+    except:
+        return "Fuites FR indisponibles"
 
 def veille_frenchbreaches():
-    try:
-        msg = f"<b>FrenchBreaches du {DATE}</b>\n\n"
-        msg += "Consulter les dernieres vulnerabilites et compromissions francaises :\n"
-        msg += "https://frenchbreaches.com/\n\n"
-        msg += "Source : frenchbreaches.com"
-        envoyer_telegram(msg)
-    except Exception as e:
-        print(f"Erreur FrenchBreaches : {e}")
+    return "<b>FrenchBreaches</b>\nhttps://frenchbreaches.com/"
 
-print("Demarrage de la veille complete...")
-veille_certfr()
-print("CERT-FR envoye")
-veille_anssi()
-print("ANSSI envoye")
-veille_cybermalveillance()
-print("Cybermalveillance envoye")
-veille_cve()
-print("CVE envoyees")
-veille_malwares()
-print("Malwares envoyes")
-veille_fuites()
-print("Fuites envoyees")
-veille_cnil()
-print("CNIL envoyee")
-veille_bonjourlafuite()
-print("BonjourLaFuite envoye")
-veille_frenchbreaches()
-print("FrenchBreaches envoye")
-print("Veille complete terminee !")
+# ========================
+# EXECUTION
+# ========================
+print("Demarrage...")
+
+message_global = f"<b>🔐 VEILLE CYBER - {DATE}</b>\n\n"
+
+cve_msg, scores = veille_cve()
+risque = calcul_risque(scores)
+
+message_global += f"<b>📊 RISQUE GLOBAL : {risque}</b>\n\n"
+
+message_global += "<b>🚨 ALERTES OFFICIELLES</b>\n\n"
+message_global += veille_certfr() + "\n\n"
+message_global += veille_anssi() + "\n\n"
+message_global += veille_cybermalveillance() + "\n\n"
+
+message_global += "<b>🛠️ VULNÉRABILITÉS</b>\n\n"
+message_global += cve_msg + "\n\n"
+
+message_global += "<b>🦠 MENACES</b>\n\n"
+message_global += veille_malwares() + "\n\n"
+
+message_global += "<b>📊 FUITES</b>\n\n"
+message_global += veille_fuites() + "\n\n"
+message_global += veille_bonjourlafuite() + "\n\n"
+message_global += veille_frenchbreaches() + "\n\n"
+
+message_global += "<b>🔒 RÉGLEMENTATION</b>\n\n"
+message_global += veille_cnil()
+
+if len(message_global) > 4000:
+    message_global = message_global[:4000] + "\n\n...tronqué..."
+
+envoyer_telegram_final(message_global)
+
+print("Veille envoyée !")
