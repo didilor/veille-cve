@@ -15,13 +15,16 @@ def traduire(texte):
         return texte
 
     try:
-        return GoogleTranslator(
+        resultat = GoogleTranslator(
             source="auto",
             target="fr"
         ).translate(texte[:4500])
 
+        print(f"Traduction réussie : {resultat[:100]}")
+        return resultat
+
     except Exception as e:
-        print(f"Erreur de traduction : {e}")
+        print(f"ERREUR TRADUCTION : {repr(e)}")
         return texte
 
 def envoyer_telegram(message):
