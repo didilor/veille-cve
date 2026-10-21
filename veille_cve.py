@@ -18,7 +18,7 @@ def traduire(texte):
         return GoogleTranslator(
             source="auto",
             target="fr"
-        ).translate(texte[:500])
+        ).translate(texte[:4500])
 
     except Exception as e:
         print(f"Erreur de traduction : {e}")
