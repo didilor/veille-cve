@@ -11,9 +11,17 @@ CHAT_ID = os.environ.get("CHAT_ID")
 TEAMS_URL = os.environ.get("TEAMS_URL")
 
 def traduire(texte):
+    if not texte:
+        return texte
+
     try:
-        return GoogleTranslator(source='auto', target='fr').translate(texte[:500])
-    except:
+        return GoogleTranslator(
+            source="auto",
+            target="fr"
+        ).translate(texte[:500])
+
+    except Exception as e:
+        print(f"Erreur de traduction : {e}")
         return texte
 
 def envoyer_telegram(message):
