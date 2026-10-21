@@ -20,7 +20,7 @@ def traduire(texte):
             target="fr"
         ).translate(texte[:4500])
 
-        print(f"Traduction réussie : {resultat[:100]}")
+        print(f"Traduction réussie : {resultat[:150]}")
         return resultat
 
     except Exception as e:
