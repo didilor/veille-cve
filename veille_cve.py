@@ -3,7 +3,7 @@ import json
 import os
 import re
 from datetime import datetime, timezone, timedelta
-from deep_translator import GoogleTranslator, MyMemoryTranslator
+from deep_translator import GoogleTranslator
 import xml.etree.ElementTree as ET
 
 TOKEN = os.environ.get("TOKEN")
@@ -11,16 +11,10 @@ CHAT_ID = os.environ.get("CHAT_ID")
 TEAMS_URL = os.environ.get("TEAMS_URL")
 
 def traduire(texte):
-    texte = texte[:500]
     try:
-        return GoogleTranslator(source='auto', target='fr').translate(texte)
-    except Exception as e:
-        print(f"Erreur Google : {type(e).__name__} - {e}")
-    try:
-        return MyMemoryTranslator(source='en-GB', target='fr-FR').translate(texte)
-    except Exception as e:
-        print(f"Erreur MyMemory : {type(e).__name__} - {e}")
-    return texte
+        return GoogleTranslator(source='auto', target='fr').translate(texte[:500])
+    except:
+        return texte
 
 def envoyer_telegram(message):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
