@@ -13,7 +13,8 @@ TEAMS_URL = os.environ.get("TEAMS_URL")
 def traduire(texte):
     try:
         return GoogleTranslator(source='auto', target='fr').translate(texte[:500])
-    except:
+    except Exception as e:
+        print(f"Erreur traduction : {type(e).__name__} - {e}")
         return texte
 
 def envoyer_telegram(message):
