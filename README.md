@@ -9,7 +9,7 @@ Script Python qui envoie chaque matin un résumé de l'actualité cyber sur **Te
 ## ⚙️ Fonctionnement
 
 ```
-GitHub Actions (tous les jours à 7h UTC)
+GitHub Actions (tous les jours, réception le matin)
         │
         ▼
   veille_cve.py ──► collecte des sources (RSS, API)
@@ -21,6 +21,7 @@ GitHub Actions (tous les jours à 7h UTC)
 ```
 
 - **Planification** : workflow GitHub Actions (`cron`) + lancement manuel possible (`workflow_dispatch`)
+- **Traduction** : Google Traduction, avec MyMemory en secours (Google bloque souvent les serveurs GitHub)
 - **Aucun serveur** à maintenir : tout tourne sur les runners GitHub
 - **Tolérance aux pannes** : si une source ne répond pas, un message « source temporairement indisponible » est envoyé et le script continue avec les suivantes
 
