@@ -3,7 +3,8 @@ import json
 import os
 import re
 from datetime import datetime, timezone, timedelta
-from deep_translator import GoogleTranslator
+from deep_translator import GoogleTranslator, MyMemoryTranslator
+import time
 import xml.etree.ElementTree as ET
 
 TOKEN = os.environ.get("TOKEN")
@@ -11,21 +12,32 @@ CHAT_ID = os.environ.get("CHAT_ID")
 TEAMS_URL = os.environ.get("TEAMS_URL")
 
 def traduire(texte):
+    """Traduit en francais.
+    Google bloque souvent les serveurs GitHub Actions (TooManyRequests) :
+    on essaie Google, puis MyMemory en secours, avec 2 essais chacun."""
     if not texte:
         return texte
-
-    try:
-        resultat = GoogleTranslator(
-            source="auto",
-            target="fr"
-        ).translate(texte[:4500])
-
-        print(f"Traduction réussie : {resultat[:150]}")
-        return resultat
-
-    except Exception as e:
-        print(f"ERREUR TRADUCTION : {repr(e)}")
-        return texte
+    texte = texte[:450]
+    moteurs = [
+        ("Google", lambda: GoogleTranslator(source="auto", target="fr")),
+        ("MyMemory", lambda: MyMemoryTranslator(source="en-GB", target="fr-FR")),
+    ]
+    for nom, moteur in moteurs:
+        for essai in range(2):
+            try:
+                resultat = moteur().translate(texte)
+                if (resultat and resultat.strip()
+                        and resultat.strip() != texte.strip()
+                        and "MYMEMORY WARNING" not in resultat.upper()):
+                    print(f"Traduction OK ({nom}) : {resultat[:100]}")
+                    time.sleep(1)
+                    return resultat
+                print(f"Traduction {nom} essai {essai + 1} : resultat vide ou identique")
+            except Exception as e:
+                print(f"Traduction {nom} essai {essai + 1} : {repr(e)}")
+            time.sleep(3)
+    print("Traduction impossible, texte laisse en anglais")
+    return texte
 
 def envoyer_telegram(message):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
@@ -34,6 +46,8 @@ def envoyer_telegram(message):
     urllib.request.urlopen(req)
 
 def envoyer_teams(message):
+    if not TEAMS_URL:
+        return
     try:
         texte = message.replace("<b>", "**").replace("</b>", "**").replace("\n", "\n\n")
         data = json.dumps({"text": texte}).encode()
@@ -118,7 +132,7 @@ def veille_cve():
         url = (f"https://services.nvd.nist.gov/rest/json/cves/2.0?"
                f"cvssV3Severity=CRITICAL&pubStartDate={hier}&pubEndDate={aujourdhui}")
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        cves = json.loads(urllib.request.urlopen(req, timeout=30).read()).get("vulnerabilities", [])
+        cves = json.loads(urllib.request.urlopen(req, timeout=60).read()).get("vulnerabilities", [])
         if not cves:
             envoyer_telegram(f"<b>CVE Critiques du {DATE}</b>\n\nAucune faille critique aujourd'hui.")
             envoyer_teams(f"CVE Critiques du {DATE} - Aucune faille critique aujourd'hui.")
