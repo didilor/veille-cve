@@ -2,7 +2,9 @@ name: Veille CVE quotidienne
 
 on:
   schedule:
-    - cron: '0 7 * * *'
+    # GitHub retarde les taches programmees de plusieurs heures :
+    # lancement a 22h23 UTC pour recevoir la veille le matin (heure de Paris)
+    - cron: '23 22 * * *'
   workflow_dispatch:
 
 jobs:
