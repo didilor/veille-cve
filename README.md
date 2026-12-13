@@ -1,4 +1,4 @@
-# 🛰️ Veille cybersécurité automatisée pour équipes IT / SOC
+# Veille cybersécurité automatisée pour équipes IT / SOC
 
 Script Python qui envoie chaque matin un résumé de l'actualité cyber sur **Telegram** et **Microsoft Teams**, sans aucune action manuelle : alertes CERT-FR, CVE critiques, menaces, fuites de données, RGPD.
 
@@ -6,7 +6,7 @@ Script Python qui envoie chaque matin un résumé de l'actualité cyber sur **Te
 
 ---
 
-## ⚙️ Fonctionnement
+## Fonctionnement
 
 ```
 GitHub Actions (tous les jours, réception le matin)
@@ -27,7 +27,7 @@ GitHub Actions (tous les jours, réception le matin)
 
 ---
 
-## 📡 Sources surveillées
+## Sources surveillées
 
 | Catégorie | Source | Contenu |
 |---|---|---|
@@ -43,21 +43,21 @@ GitHub Actions (tous les jours, réception le matin)
 
 ---
 
-## 🧰 Technologies
+## Technologies
 
 - **Python 3.11** (bibliothèque standard : `urllib`, `xml.etree`, `json`, `re`)
-- **deep-translator** pour la traduction EN → FR
+- **deep-translator** pour la traduction EN -> FR
 - **GitHub Actions** pour l'automatisation
 - **API Telegram Bot** et **webhook Teams** pour la diffusion
 
 ---
 
-## 🚀 Installation
+## Installation
 
 1. Forker ce dépôt
 2. Créer un bot Telegram (via @BotFather) et récupérer son jeton et l'identifiant du chat
 3. (Optionnel) Créer un webhook entrant dans un canal Teams
-4. Dans **Settings → Secrets and variables → Actions**, ajouter :
+4. Dans **Settings > Secrets and variables > Actions**, ajouter :
 
 | Secret | Description |
 |---|---|
@@ -65,7 +65,7 @@ GitHub Actions (tous les jours, réception le matin)
 | `CHAT_ID` | Identifiant du chat / canal Telegram |
 | `TEAMS_URL` | URL du webhook Teams (optionnel) |
 
-5. Lancer un premier test : **Actions → Veille CVE quotidienne → Run workflow**
+5. Lancer un premier test : **Actions > Veille CVE quotidienne > Run workflow**
 
 Test en local :
 
@@ -75,20 +75,20 @@ export TOKEN="..." CHAT_ID="..." TEAMS_URL="..."
 python veille_cve.py
 ```
 
-> 🔒 Aucun identifiant n'est stocké dans le code : tout passe par les secrets GitHub.
+> Aucun identifiant n'est stocké dans le code : tout passe par les secrets GitHub.
 
 ---
 
-## 📈 Pistes d'amélioration
+## Pistes d'amélioration
 
-- [ ] Filtrer les CVE selon le parc réellement utilisé (Microsoft, Fortinet, VMware…)
+- [ ] Filtrer les CVE selon le parc réellement utilisé (Microsoft, Fortinet, VMware...)
 - [ ] Éviter les doublons d'un jour à l'autre (mémoriser les alertes déjà envoyées)
 - [ ] Ajouter le score CVSS et le lien NVD à chaque CVE
 - [ ] Remonter les alertes critiques dans le SIEM du [SOC home lab](https://github.com/didilor/soc-home-lab)
 
 ---
 
-## 🔗 Autres projets
+## Autres projets
 
 - [soc-home-lab](https://github.com/didilor/soc-home-lab) – Lab SOC : AD, Wazuh, OPNsense/Suricata, TheHive, scénarios d'attaque
 - [zero-trust-lab](https://github.com/didilor/zero-trust-lab) – Lab Zero Trust : PKI, Keycloak OIDC + MFA, reverse proxy, haute disponibilité
